@@ -34,9 +34,17 @@ jobs:
 
       - name: Sanity check (PNG produced + non-trivial size)
         run: |
-          PNG="$HOME/Library/Application Support/gh-wallpaper/wallpaper-"*.png
-          ls -la $PNG
-          BYTES=$(stat -f%z $PNG)
+          # Glob into an array: a plain `PNG=...*.png` assignment never expands
+          # the glob, and the space in "Application Support" splits unquoted use.
+          shopt -s nullglob
+          PNGS=("$HOME/Library/Application Support/gh-wallpaper/wallpaper-"*.png)
+          if [ "${#PNGS[@]}" -ne 1 ]; then
+            echo "Expected exactly 1 wallpaper PNG, found ${#PNGS[@]}"
+            exit 1
+          fi
+          PNG="${PNGS[0]}"
+          ls -la "$PNG"
+          BYTES=$(stat -f%z "$PNG")
           if [ "$BYTES" -lt 10000 ]; then
             echo "PNG too small ($BYTES bytes) — parser may have returned an empty grid"
             exit 1
